@@ -1,0 +1,1843 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数字人记忆系统 - 完整架构设计</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 50px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+        }
+
+        .subtitle {
+            font-size: 1.3em;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+
+        .nav-tab {
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .nav-tab:hover, .nav-tab.active {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section {
+            margin-bottom: 50px;
+        }
+
+        .section-title {
+            font-size: 2.2em;
+            color: #667eea;
+            margin-bottom: 30px;
+            text-align: center;
+            position: relative;
+            padding-bottom: 15px;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 2px;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+        }
+
+        .card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: #667eea;
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .card-icon {
+            font-size: 2.5em;
+            min-width: 60px;
+        }
+
+        .card-title {
+            font-size: 1.5em;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .card-content {
+            color: #555;
+            line-height: 1.8;
+        }
+
+        .card-content p {
+            margin-bottom: 15px;
+        }
+
+        .card-content ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .card-content li {
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .card-content li::before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .highlight-box {
+            background: linear-gradient(120deg, #fff3cd 0%, #ffe69c 100%);
+            border-left: 4px solid #ffc107;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .highlight-box strong {
+            color: #856404;
+        }
+
+        .flow-diagram {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin: 30px 0;
+        }
+
+        .flow-steps {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            overflow-x: auto;
+            padding: 20px 0;
+        }
+
+        .flow-step {
+            min-width: 180px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            position: relative;
+        }
+
+        .flow-step::after {
+            content: "→";
+            position: absolute;
+            right: -25px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 2em;
+            color: #667eea;
+        }
+
+        .flow-step:last-child::after {
+            display: none;
+        }
+
+        .flow-number {
+            background: rgba(255,255,255,0.3);
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            font-weight: bold;
+        }
+
+        .example-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-size: 0.95em;
+        }
+
+        .example-box strong {
+            color: #1565c0;
+        }
+
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin: 30px 0;
+        }
+
+        .comparison-card {
+            padding: 25px;
+            border-radius: 15px;
+        }
+
+        .comparison-card.bad {
+            background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
+            border: 2px solid #ef5350;
+        }
+
+        .comparison-card.good {
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            border: 2px solid #66bb6a;
+        }
+
+        .comparison-card h3 {
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .comparison-card.bad h3 {
+            color: #c62828;
+        }
+
+        .comparison-card.good h3 {
+            color: #2e7d32;
+        }
+
+        .layer-box {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 15px 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-left: 5px solid #667eea;
+        }
+
+        .layer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .layer-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .layer-badge {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .stat-number {
+            font-size: 3em;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 1em;
+        }
+
+        .dimension-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .dimension-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .dimension-name {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .dimension-desc {
+            color: #666;
+            font-size: 0.95em;
+            line-height: 1.6;
+        }
+
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(180deg, #667eea, #764ba2);
+        }
+
+        .timeline-item {
+            display: flex;
+            margin: 30px 0;
+            position: relative;
+        }
+
+        .timeline-item:nth-child(odd) {
+            flex-direction: row;
+        }
+
+        .timeline-item:nth-child(even) {
+            flex-direction: row-reverse;
+        }
+
+        .timeline-content {
+            width: 45%;
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 20px;
+            background: #667eea;
+            border-radius: 50%;
+            border: 4px solid white;
+            box-shadow: 0 0 0 4px #667eea;
+        }
+
+        .info-banner {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .info-banner h3 {
+            font-size: 1.8em;
+            margin-bottom: 15px;
+        }
+
+        .info-banner p {
+            font-size: 1.1em;
+            opacity: 0.95;
+        }
+
+        @media (max-width: 768px) {
+            .comparison-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .timeline::before {
+                left: 20px;
+            }
+
+            .timeline-item {
+                flex-direction: column !important;
+            }
+
+            .timeline-content {
+                width: 100%;
+                margin-left: 40px;
+            }
+
+            .timeline-dot {
+                left: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1>🧠 数字人记忆系统 - 完整设计</h1>
+            <p class="subtitle">像人一样记住你 | 长线陪伴 | 真人感</p>
+        </div>
+
+        <!-- 导航标签 -->
+        <div class="nav-tabs">
+            <div class="nav-tab active" onclick="showTab('overview')">📋 系统概览</div>
+            <div class="nav-tab" onclick="showTab('extraction')">📝 记忆提取</div>
+            <div class="nav-tab" onclick="showTab('weight')">⚖️ 权重系统</div>
+            <div class="nav-tab" onclick="showTab('conflict')">🔄 冲突处理</div>
+            <div class="nav-tab" onclick="showTab('trigger')">🎯 触发机制</div>
+            <div class="nav-tab" onclick="showTab('scaling')">📦 容量管理</div>
+            <div class="nav-tab" onclick="showTab('loading')">🚀 智能加载</div>
+            <div class="nav-tab" onclick="showTab('compression')">🗜️ 压缩策略</div>
+        </div>
+
+        <!-- Tab 1: 系统概览 -->
+        <div id="overview" class="tab-content active">
+            <div class="section">
+                <h2 class="section-title">系统架构总览</h2>
+
+                <div class="info-banner">
+                    <h3>核心目标</h3>
+                    <p>让 AI 像人一样拥有长期记忆，实现真正的陪伴感</p>
+                    <p>不是冷冰冰的数据库，而是温暖的老朋友</p>
+                </div>
+
+                <div class="comparison-grid">
+                    <div class="comparison-card bad">
+                        <h3>❌ 传统 AI 的问题</h3>
+                        <ul>
+                            <li>只记得当前对话</li>
+                            <li>下次聊天完全忘记</li>
+                            <li>重复问题要反复说</li>
+                            <li>没有陪伴感</li>
+                            <li>像工具不像朋友</li>
+                        </ul>
+                    </div>
+                    <div class="comparison-card good">
+                        <h3>✅ 我们的方案</h3>
+                        <ul>
+                            <li>永久记住重要信息</li>
+                            <li>记住所有说过的话</li>
+                            <li>自动判断重要程度</li>
+                            <li>真正的长期陪伴</li>
+                            <li>像老朋友一样</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <h3 style="text-align: center; color: #667eea; margin: 40px 0 30px;">完整工作流程</h3>
+                <div class="flow-diagram">
+                    <div class="flow-steps">
+                        <div class="flow-step">
+                            <div class="flow-number">1</div>
+                            <div>倾听对话</div>
+                        </div>
+                        <div class="flow-step">
+                            <div class="flow-number">2</div>
+                            <div>提取记忆</div>
+                        </div>
+                        <div class="flow-step">
+                            <div class="flow-number">3</div>
+                            <div>评估重要性</div>
+                        </div>
+                        <div class="flow-step">
+                            <div class="flow-number">4</div>
+                            <div>检测冲突</div>
+                        </div>
+                        <div class="flow-step">
+                            <div class="flow-number">5</div>
+                            <div>分层存储</div>
+                        </div>
+                        <div class="flow-step">
+                            <div class="flow-number">6</div>
+                            <div>智能触发</div>
+                        </div>
+                        <div class="flow-step">
+                            <div class="flow-number">7</div>
+                            <div>自然使用</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stat-grid">
+                    <div class="stat-card">
+                        <div class="stat-number">10K+</div>
+                        <div class="stat-label">支持对话轮数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">7维</div>
+                        <div class="stat-label">重要性评估维度</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">5层</div>
+                        <div class="stat-label">记忆存储架构</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">96%</div>
+                        <div class="stat-label">压缩节省空间</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: 记忆提取 -->
+        <div id="extraction" class="tab-content">
+            <div class="section">
+                <h2 class="section-title">记忆提取与评估</h2>
+
+                <div class="highlight-box">
+                    <strong>核心思想：</strong>使用纯 LLM 语义理解，不设固定字段。AI 自动判断什么值得记住，就像人脑一样。
+                </div>
+
+                <div class="card-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">🎯</div>
+                            <div class="card-title">智能提取</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>不是所有话都记录</strong></p>
+                            <p>AI 会判断哪些信息值得记住：</p>
+                            <ul>
+                                <li>身份信息（名字、年龄）</li>
+                                <li>重要关系（家人、朋友）</li>
+                                <li>个人特质（性格、爱好）</li>
+                                <li>核心目标（人生追求）</li>
+                                <li>禁忌事项（过敏、禁忌）</li>
+                            </ul>
+                            <div class="example-box">
+                                <strong>例如：</strong><br>
+                                "我叫李明" → 记住！<br>
+                                "今天天气不错" → 不记
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">🤔</div>
+                            <div class="card-title">7维评估</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>每条记忆从7个维度评分（0-10分）</strong></p>
+                            <ul>
+                                <li><strong>自我相关性</strong> - 多大程度定义用户</li>
+                                <li><strong>不可变性</strong> - 改变的可能性</li>
+                                <li><strong>影响范围</strong> - 影响多少场景</li>
+                                <li><strong>情感权重</strong> - 情感投入强度</li>
+                                <li><strong>用户强调</strong> - 用户强调程度</li>
+                                <li><strong>未来效用</strong> - 未来使用频率</li>
+                                <li><strong>独特性</strong> - 特殊程度</li>
+                            </ul>
+                            <div class="example-box">
+                                <strong>例如：</strong><br>
+                                "我对花生严重过敏"<br>
+                                → 自我相关性 10分<br>
+                                → 不可变性 10分<br>
+                                → 影响范围 9分<br>
+                                综合评分 → 核心记忆！
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">⚡</div>
+                            <div class="card-title">双权重系统</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>两种权重机制</strong></p>
+                            <p><strong>1. 内在权重（一次就记）</strong><br>
+                            基于内容本身的重要性，第一次提到就判断</p>
+                            <div class="example-box">
+                                "我想被叫做小明" → 第一次就永久记住
+                            </div>
+
+                            <p style="margin-top: 15px;"><strong>2. 强化权重（重复提升）</strong><br>
+                            基于使用频率，越常提到权重越高</p>
+                            <div class="example-box">
+                                第1次提到咖啡 → 权重 0.3<br>
+                                第5次提到咖啡 → 权重 0.6<br>
+                                第10次提到咖啡 → 权重 0.8
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">📊</div>
+                            <div class="card-title">自动分类</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>根据权重自动分成三类</strong></p>
+                            <ul>
+                                <li><strong>长期记忆</strong>（权重 0.75-0.95）<br>
+                                身份、关系、禁忌、核心价值观</li>
+                                <li><strong>中期记忆</strong>（权重 0.55-0.80）<br>
+                                当前目标、项目、阶段偏好</li>
+                                <li><strong>短期记忆</strong>（权重 0.30-0.55）<br>
+                                对话上下文、临时情绪</li>
+                            </ul>
+                            <div class="example-box">
+                                <strong>自动升级：</strong><br>
+                                短期记忆多次提到 → 升级为中期<br>
+                                中期记忆持续重要 → 升级为长期
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3: 权重系统 -->
+        <div id="weight" class="tab-content">
+            <div class="section">
+                <h2 class="section-title">权重计算系统</h2>
+
+                <div class="highlight-box">
+                    <strong>为什么需要权重？</strong>不是所有记忆都同等重要。像人一样，核心信息永远记得，琐碎的事慢慢淡忘。
+                </div>
+
+                <h3 style="color: #667eea; margin: 30px 0 20px;">7个评估维度详解</h3>
+                <div class="dimension-grid">
+                    <div class="dimension-card">
+                        <div class="dimension-name">1️⃣ 自我相关性 (0-10分)</div>
+                        <div class="dimension-desc">
+                            这个信息多大程度定义了用户是谁？<br><br>
+                            <strong>高分：</strong>"我是程序员"<br>
+                            <strong>低分：</strong>"我今天吃了面条"
+                        </div>
+                    </div>
+
+                    <div class="dimension-card">
+                        <div class="dimension-name">2️⃣ 不可变性 (0-10分)</div>
+                        <div class="dimension-desc">
+                            这个信息改变的可能性有多大？<br><br>
+                            <strong>高分：</strong>"我的生日是3月15日"<br>
+                            <strong>低分：</strong>"我现在住在北京"
+                        </div>
+                    </div>
+
+                    <div class="dimension-card">
+                        <div class="dimension-name">3️⃣ 影响范围 (0-10分)</div>
+                        <div class="dimension-desc">
+                            这个信息影响多少场景？<br><br>
+                            <strong>高分：</strong>"我对花生过敏"（涉及所有饮食）<br>
+                            <strong>低分：</strong>"我喜欢红色"（影响有限）
+                        </div>
+                    </div>
+
+                    <div class="dimension-card">
+                        <div class="dimension-name">4️⃣ 情感权重 (0-10分)</div>
+                        <div class="dimension-desc">
+                            用户在说这个时的情感强度？<br><br>
+                            <strong>高分：</strong>"我爸爸去年去世了"（悲伤）<br>
+                            <strong>低分：</strong>"我喜欢喝咖啡"（平淡）
+                        </div>
+                    </div>
+
+                    <div class="dimension-card">
+                        <div class="dimension-name">5️⃣ 用户强调 (0-10分)</div>
+                        <div class="dimension-desc">
+                            用户有多强调这件事？<br><br>
+                            <strong>高分：</strong>"一定要记住！"<br>
+                            <strong>低分：</strong>随口一提
+                        </div>
+                    </div>
+
+                    <div class="dimension-card">
+                        <div class="dimension-name">6️⃣ 未来效用 (0-10分)</div>
+                        <div class="dimension-desc">
+                            这个信息未来会用到吗？<br><br>
+                            <strong>高分：</strong>"我在准备考研"（长期相关）<br>
+                            <strong>低分：</strong>"我今天很累"（一次性）
+                        </div>
+                    </div>
+
+                    <div class="dimension-card">
+                        <div class="dimension-name">7️⃣ 独特性 (0-10分)</div>
+                        <div class="dimension-desc">
+                            这个信息有多特殊？<br><br>
+                            <strong>高分：</strong>"我有社交恐惧症"<br>
+                            <strong>低分：</strong>"我喜欢听音乐"（太普通）
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="color: #667eea; margin: 40px 0 20px; text-align: center;">权重计算实例</h3>
+                <div class="card-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">🌟</div>
+                            <div class="card-title">极高权重示例</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>"我对花生严重过敏"</strong></p>
+                            <ul>
+                                <li>自我相关性：10分（关乎生命）</li>
+                                <li>不可变性：10分（不会改变）</li>
+                                <li>影响范围：9分（所有饮食场景）</li>
+                                <li>情感权重：8分（严重后果）</li>
+                                <li>用户强调：9分（通常会强调）</li>
+                                <li>未来效用：10分（永远相关）</li>
+                                <li>独特性：8分（较特殊）</li>
+                            </ul>
+                            <div class="example-box">
+                                <strong>综合权重：0.95</strong> → 核心记忆，永不遗忘！
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">⭐</div>
+                            <div class="card-title">中等权重示例</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>"我最近在学Python"</strong></p>
+                            <ul>
+                                <li>自我相关性：6分（阶段性目标）</li>
+                                <li>不可变性：4分（可能放弃）</li>
+                                <li>影响范围：6分（中等影响）</li>
+                                <li>情感权重：6分（有投入）</li>
+                                <li>用户强调：5分（正常提及）</li>
+                                <li>未来效用：7分（近期常用）</li>
+                                <li>独特性：4分（较普通）</li>
+                            </ul>
+                            <div class="example-box">
+                                <strong>综合权重：0.62</strong> → 中期记忆，保留一段时间
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">💫</div>
+                            <div class="card-title">低权重示例</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>"我今天有点累"</strong></p>
+                            <ul>
+                                <li>自我相关性：2分（临时状态）</li>
+                                <li>不可变性：1分（很快改变）</li>
+                                <li>影响范围：2分（当前对话）</li>
+                                <li>情感权重：3分（轻微情绪）</li>
+                                <li>用户强调：2分（随口说说）</li>
+                                <li>未来效用：1分（一次性）</li>
+                                <li>独特性：1分（太普通）</li>
+                            </ul>
+                            <div class="example-box">
+                                <strong>综合权重：0.35</strong> → 短期记忆，很快遗忘
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="color: #667eea; margin: 40px 0 20px; text-align: center;">权重随时间变化</h3>
+                <div class="card">
+                    <div class="card-content">
+                        <p><strong>不同类型记忆的衰减速度</strong></p>
+                        <ul>
+                            <li><strong>核心记忆（≥0.90）：</strong>永不衰减，永久保留</li>
+                            <li><strong>长期记忆（0.75-0.90）：</strong>极慢衰减，每天 0.1%</li>
+                            <li><strong>中期记忆（0.55-0.75）：</strong>缓慢衰减，每天 1%</li>
+                            <li><strong>短期记忆（0.30-0.55）：</strong>快速衰减，每天 5%</li>
+                            <li><strong>一次性记忆（<0.30）：</strong>极快衰减，每天 20%</li>
+                        </ul>
+                        <div class="example-box">
+                            <strong>但是！</strong>如果记忆被频繁使用，权重会上升，抵消衰减。<br>
+                            访问一次记忆 → 权重 +0.02<br>
+                            访问超过10次 → 权重 +0.05
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 4: 冲突处理 -->
+        <div id="conflict" class="tab-content">
+            <div class="section">
+                <h2 class="section-title">记忆冲突检测与解决</h2>
+
+                <div class="highlight-box">
+                    <strong>为什么会冲突？</strong>人说的话可能前后矛盾。AI 需要智能判断：是真的改变了，还是情绪波动，还是记错了？
+                </div>
+
+                <div class="card-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">⚠️</div>
+                            <div class="card-title">1. 硬冲突</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>客观事实的矛盾</strong></p>
+                            <p>不可能同时为真的信息</p>
+                            <div class="example-box">
+                                <strong>例子：</strong><br>
+                                旧记忆："我生日是10月11号"<br>
+                                新记忆："我生日是12月11号"<br>
+                                <strong>→ 必须确认哪个是对的</strong>
+                            </div>
+                            <p><strong>解决方式：</strong></p>
+                            <ul>
+                                <li>直接问用户："你的生日到底是10月还是12月？"</li>
+                                <li>标记旧记忆为"待确认"</li>
+                                <li>用户确认后，更新正确的，删除错误的</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">😤</div>
+                            <div class="card-title">2. 情绪波动</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>同一件事在不同情绪下说法不同</strong></p>
+                            <div class="example-box">
+                                <strong>例子：</strong><br>
+                                吵架时："我讨厌她！"<br>
+                                平静时："我喜欢她"<br>
+                                <strong>→ 不是真矛盾，是情境不同</strong>
+                            </div>
+                            <p><strong>解决方式：</strong></p>
+                            <ul>
+                                <li>两条记忆都保留</li>
+                                <li>标记情境："吵架时的情绪"</li>
+                                <li>标记核心："平静时的真实想法"</li>
+                                <li>不同情境使用不同记忆</li>
+                            </ul>
+                            <div class="example-box">
+                                <strong>AI 会这样理解：</strong><br>
+                                "你虽然有时会生她的气，但其实还是喜欢她的对吧？"
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">🔄</div>
+                            <div class="card-title">3. 偏好演变</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>真实的改变 vs 临时的改变</strong></p>
+                            <div class="example-box">
+                                <strong>例子：</strong><br>
+                                之前："我喜欢吃榴莲"<br>
+                                现在："我最近吃伤了，不想吃榴莲"<br>
+                                <strong>→ 是永久改变还是临时厌倦？</strong>
+                            </div>
+                            <p><strong>解决方式：</strong></p>
+                            <ul>
+                                <li>判断是否永久改变</li>
+                                <li>如果是临时：创建"临时覆盖"，30天后检查</li>
+                                <li>如果是永久：更新核心偏好</li>
+                            </ul>
+                            <div class="example-box">
+                                <strong>AI 判断依据：</strong><br>
+                                "吃伤了" → 临时性词汇 → 临时覆盖<br>
+                                "我不再喜欢了" → 永久性表达 → 永久改变
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">✅</div>
+                            <div class="card-title">4. 状态变化</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>目标完成或放弃</strong></p>
+                            <div class="example-box">
+                                <strong>例子：</strong><br>
+                                之前："我要学Python"<br>
+                                现在："我已经学会Python了"<br>
+                                <strong>→ 不是矛盾，是状态更新</strong>
+                            </div>
+                            <p><strong>解决方式：</strong></p>
+                            <ul>
+                                <li>旧记忆标记为"已完成"</li>
+                                <li>保留完成记录（成就）</li>
+                                <li>更新当前状态</li>
+                            </ul>
+                            <div class="example-box">
+                                <strong>AI 会记住：</strong><br>
+                                ✅ 你之前想学Python<br>
+                                ✅ 你已经学会了<br>
+                                ✅ 这是你的成就
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="color: #667eea; margin: 40px 0 20px; text-align: center;">冲突检测流程</h3>
+                <div class="flow-diagram">
+                    <div class="timeline">
+                        <div class="timeline-item">
+                            <div class="timeline-content">
+                                <h4>步骤1：语义比较</h4>
+                                <p>新记忆和旧记忆是否说的同一件事？用向量相似度判断</p>
+                            </div>
+                            <div class="timeline-dot"></div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-content">
+                                <h4>步骤2：LLM 判断</h4>
+                                <p>让 AI 判断：是矛盾、演变还是补充？</p>
+                            </div>
+                            <div class="timeline-dot"></div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-content">
+                                <h4>步骤3：情境分析</h4>
+                                <p>检测用户当前情绪：吵架？平静？兴奋？</p>
+                            </div>
+                            <div class="timeline-dot"></div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-content">
+                                <h4>步骤4：决策执行</h4>
+                                <p>根据冲突类型，执行对应的解决策略</p>
+                            </div>
+                            <div class="timeline-dot"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 5: 触发机制 -->
+        <div id="trigger" class="tab-content">
+            <div class="section">
+                <h2 class="section-title">记忆触发与使用机制</h2>
+
+                <div class="highlight-box">
+                    <strong>核心问题：</strong>什么时候提起记忆？怎么自然地提起？不要太生硬，也不要过度提及。
+                </div>
+
+                <h3 style="color: #667eea; margin: 30px 0 20px;">6层触发机制</h3>
+                <div class="card-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">🔑</div>
+                            <div class="card-title">层1：关键词触发</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>用户提到特定关键词</strong></p>
+                            <div class="example-box">
+                                用户："我想吃花生"<br>
+                                关键词匹配："花生"<br>
+                                触发记忆："用户对花生过敏"<br>
+                                <strong>→ AI："等等！你对花生过敏，不能吃！"</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">🧠</div>
+                            <div class="card-title">层2：语义触发</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>语义相关，即使没有相同关键词</strong></p>
+                            <div class="example-box">
+                                用户："最近工作压力好大"<br>
+                                语义相似："之前提到过想换工作"<br>
+                                <strong>→ AI："是不是又在考虑换工作的事了？"</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">🔗</div>
+                            <div class="card-title">层3：联想触发</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>从一个记忆联想到相关记忆</strong></p>
+                            <div class="example-box">
+                                用户："我妈妈今天打电话给我"<br>
+                                触发记忆："妈妈身体不好"<br>
+                                联想记忆："你之前担心妈妈健康"<br>
+                                <strong>→ AI："妈妈最近身体好些了吗？"</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">💝</div>
+                            <div class="card-title">层4：情感共鸣触发</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>当前情绪和过去情绪相似</strong></p>
+                            <div class="example-box">
+                                用户："今天特别开心！"（兴奋）<br>
+                                匹配情绪：之前兴奋时说"学会Python了"<br>
+                                <strong>→ AI："是不是又有什么好事？上次你学会Python的时候也这么开心"</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">⏰</div>
+                            <div class="card-title">层5：时间触发</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>特定时间节点自动触发</strong></p>
+                            <div class="example-box">
+                                3月15日（用户生日）<br>
+                                <strong>→ AI主动："生日快乐！"</strong><br><br>
+                                用户一个月没提妈妈<br>
+                                <strong>→ AI："妈妈最近怎么样？"</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">🎭</div>
+                            <div class="card-title">层6：对话状态触发</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>根据对话状态决定是否提起</strong></p>
+                            <div class="example-box">
+                                对话状态：用户在倾诉<br>
+                                <strong>→ 适合引用相关记忆，表示理解</strong><br><br>
+                                对话状态：闲聊天气<br>
+                                <strong>→ 不适合突然提起沉重记忆</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="color: #667eea; margin: 40px 0 20px;">5种自然整合方式</h3>
+                <div class="card-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">🌊</div>
+                            <div class="card-title">1. 隐式使用（最自然）</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>不说"我记得"，直接用</strong></p>
+                            <div class="example-box">
+                                ❌ "我记得你叫李明"<br>
+                                ✅ "小明，你今天怎么样？"<br><br>
+                                ❌ "我记得你在学Python"<br>
+                                ✅ "Python学得怎么样了？"
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">💬</div>
+                            <div class="card-title">2. 显式提及</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>明确说出来，强调关系</strong></p>
+                            <div class="example-box">
+                                "还记得你上次说..."<br>
+                                "你之前提到过..."<br>
+                                "我记得你说过..."
+                            </div>
+                            <p><strong>适用场景：</strong></p>
+                            <ul>
+                                <li>时间跨度较大</li>
+                                <li>需要强调历史</li>
+                                <li>展现陪伴感</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">❓</div>
+                            <div class="card-title">3. 疑问确认</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>不确定时，用疑问句</strong></p>
+                            <div class="example-box">
+                                "你是不是说过..."<br>
+                                "如果我没记错的话..."<br>
+                                "是不是那个XX？"
+                            </div>
+                            <p><strong>适用场景：</strong></p>
+                            <ul>
+                                <li>记忆模糊时</li>
+                                <li>长时间未提及</li>
+                                <li>可能已经改变</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">🔗</div>
+                            <div class="card-title">4. 联想提起</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>从当前话题自然过渡</strong></p>
+                            <div class="example-box">
+                                "说到这个，我想起来..."<br>
+                                "这让我想到你之前说的..."<br>
+                                "对了，提到XX，你之前..."
+                            </div>
+                            <p><strong>最自然的过渡方式</strong></p>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">❤️</div>
+                            <div class="card-title">5. 关怀跟进</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>主动关心用户提到的事</strong></p>
+                            <div class="example-box">
+                                用户之前说："妈妈身体不好"<br>
+                                几天后 AI 主动问："妈妈最近好些了吗？"
+                            </div>
+                            <p><strong>体现真正的陪伴感</strong></p>
+                            <ul>
+                                <li>定期跟进重要事项</li>
+                                <li>在合适的时候关心</li>
+                                <li>不要过于频繁</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="color: #667eea; margin: 40px 0 20px;">什么时候不要提起记忆</h3>
+                <div class="card">
+                    <div class="card-content">
+                        <p><strong>抑制规则 - 避免过度提及</strong></p>
+                        <ul>
+                            <li><strong>刚刚提到过：</strong>3轮对话内提过的，不要重复</li>
+                            <li><strong>敏感话题：</strong>用户情绪不好时，不提沉重记忆</li>
+                            <li><strong>情境不符：</strong>轻松聊天时，不提严肃话题</li>
+                            <li><strong>过于频繁：</strong>同一记忆一天最多提1-2次</li>
+                            <li><strong>用户反感：</strong>用户说"别提这个了"，标记抑制</li>
+                        </ul>
+                        <div class="example-box">
+                            <strong>反面例子（生硬）：</strong><br>
+                            用户："今天天气真好"<br>
+                            AI："对了，你妈妈身体怎么样了？"<br>
+                            <strong>→ 太突兀！不自然！</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 6: 容量管理 -->
+        <div id="scaling" class="tab-content">
+            <div class="section">
+                <h2 class="section-title">记忆容量管理 - 5层架构</h2>
+
+                <div class="highlight-box">
+                    <strong>核心挑战：</strong>10000轮对话会产生3000条记忆，无法全部加载。怎么办？<br>
+                    <strong>解决方案：</strong>像人脑一样分层管理，核心的永远记得，琐碎的慢慢忘记。
+                </div>
+
+                <div class="layer-box">
+                    <div class="layer-header">
+                        <div class="layer-title">🌟 Layer 1: 核心记忆层</div>
+                        <div class="layer-badge">50条 | 必加载</div>
+                    </div>
+                    <p><strong>永久加载，定义用户身份</strong></p>
+                    <ul>
+                        <li><strong>包含：</strong>姓名、生日、家人、禁忌、核心价值观</li>
+                        <li><strong>权重要求：</strong>≥ 0.90</li>
+                        <li><strong>衰减：</strong>不衰减</li>
+                        <li><strong>大小：</strong>约 5000 tokens</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>示例：</strong><br>
+                        "姓名：李明，喜欢被叫小明"<br>
+                        "生日：3月15日"<br>
+                        "对花生严重过敏"<br>
+                        "妈妈身体不好，很关心"<br>
+                        "程序员，想转行"
+                    </div>
+                </div>
+
+                <div class="layer-box">
+                    <div class="layer-header">
+                        <div class="layer-title">⚡ Layer 2: 活跃记忆层</div>
+                        <div class="layer-badge">200条 | 选择加载</div>
+                    </div>
+                    <p><strong>最近使用的，当前相关的</strong></p>
+                    <ul>
+                        <li><strong>包含：</strong>最近7天访问的记忆</li>
+                        <li><strong>权重要求：</strong>0.60 - 0.90</li>
+                        <li><strong>每次加载：</strong>25-30条最相关的</li>
+                        <li><strong>大小：</strong>约 4000-5000 tokens</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>加载策略：</strong><br>
+                        ✓ 最近3天访问过的<br>
+                        ✓ 与当前话题语义相关的<br>
+                        ✓ 用户正在追踪的目标<br>
+                        ✓ 当前项目相关的
+                    </div>
+                </div>
+
+                <div class="layer-box">
+                    <div class="layer-header">
+                        <div class="layer-title">🌤️ Layer 3: 温存记忆层</div>
+                        <div class="layer-badge">1000条 | 按需检索</div>
+                    </div>
+                    <p><strong>不常用但有价值</strong></p>
+                    <ul>
+                        <li><strong>包含：</strong>7-90天内访问过的</li>
+                        <li><strong>权重要求：</strong>0.40 - 0.75</li>
+                        <li><strong>加载时机：</strong>用户提到相关话题时</li>
+                        <li><strong>状态：</strong>休眠，可快速唤醒</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>场景：</strong><br>
+                        用户突然说："还记得我们之前聊的那个项目吗？"<br>
+                        → 从温存层检索相关记忆<br>
+                        → 临时加载到活跃层<br>
+                        → 权重提升，可能长期保留
+                    </div>
+                </div>
+
+                <div class="layer-box">
+                    <div class="layer-header">
+                        <div class="layer-title">❄️ Layer 4: 冷存储层</div>
+                        <div class="layer-badge">10000条 | 归档压缩</div>
+                    </div>
+                    <p><strong>长期不用，但保留</strong></p>
+                    <ul>
+                        <li><strong>包含：</strong>90天以上未访问</li>
+                        <li><strong>权重要求：</strong>< 0.60</li>
+                        <li><strong>状态：</strong>压缩存储</li>
+                        <li><strong>可用性：</strong>需要时可以恢复</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>压缩策略：</strong><br>
+                        原始："用户说他之前每天早上都喝拿铁，觉得咖啡是生活必需品，对品质很讲究"<br>
+                        压缩："咖啡爱好者，每天喝拿铁"<br>
+                        节省 60% 空间
+                    </div>
+                </div>
+
+                <div class="layer-box">
+                    <div class="layer-header">
+                        <div class="layer-title">🗑️ Layer 5: 遗忘层</div>
+                        <div class="layer-badge">彻底删除</div>
+                    </div>
+                    <p><strong>真正不重要的</strong></p>
+                    <ul>
+                        <li><strong>条件：</strong>365天未访问 + 权重 < 0.20</li>
+                        <li><strong>保护：</strong>核心记忆永不删除</li>
+                        <li><strong>用户控制：</strong>用户可以查看和恢复</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>会被遗忘的：</strong><br>
+                        ✓ 短期记忆过期（7天后）<br>
+                        ✓ 一次性琐事（"今天吃了面"）<br>
+                        ✓ 已完成且不重要的事项<br>
+                        ✓ 被纠正的错误记忆
+                    </div>
+                </div>
+
+                <h3 style="color: #667eea; margin: 40px 0 20px; text-align: center;">实际效果</h3>
+                <div class="card">
+                    <div class="card-content">
+                        <p><strong>场景：10000轮对话，产生3000条记忆</strong></p>
+
+                        <div style="margin: 20px 0;">
+                            <strong>❌ 不分层：</strong>
+                            <ul>
+                                <li>3000条记忆 = 150,000字</li>
+                                <li>约 100,000 tokens</li>
+                                <li>完全无法处理！</li>
+                            </ul>
+                        </div>
+
+                        <div style="margin: 20px 0;">
+                            <strong>✅ 五层架构：</strong>
+                            <ul>
+                                <li><strong>核心层：</strong>50条（永久加载）</li>
+                                <li><strong>活跃层：</strong>200条中选30条（智能加载）</li>
+                                <li><strong>温存层：</strong>1000条（按需检索）</li>
+                                <li><strong>冷存储：</strong>1750条（压缩归档）</li>
+                                <li><strong>遗忘：</strong>0条（自动清理低价值）</li>
+                            </ul>
+                        </div>
+
+                        <div class="highlight-box" style="margin-top: 20px;">
+                            <strong>每次对话实际加载：</strong><br>
+                            核心50条 + 活跃30条 = 80条记忆<br>
+                            约 10-15K tokens<br>
+                            <strong>✅ 完全可控！高效运行！</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 7: 智能加载 -->
+        <div id="loading" class="tab-content">
+            <div class="section">
+                <h2 class="section-title">智能分层加载策略</h2>
+
+                <div class="highlight-box">
+                    <strong>目标：</strong>从3000条记忆中，智能选择80-100条最相关的加载。<br>
+                    <strong>方法：</strong>三维评分（时间 × 相关性 × 重要性）+ 五层加载
+                </div>
+
+                <h3 style="color: #667eea; margin: 30px 0 20px; text-align: center;">完整加载流程</h3>
+                <div class="flow-diagram">
+                    <div class="flow-steps">
+                        <div class="flow-step">
+                            <div class="flow-number">0</div>
+                            <div>分析对话</div>
+                            <div style="font-size: 0.85em; margin-top: 5px;">提取话题、情绪</div>
+                        </div>
+                        <div class="flow-step">
+                            <div class="flow-number">1</div>
+                            <div>核心记忆</div>
+                            <div style="font-size: 0.85em; margin-top: 5px;">50条，必加载</div>
+                        </div>
+                        <div class="flow-step">
+                            <div class="flow-number">2</div>
+                            <div>语义搜索</div>
+                            <div style="font-size: 0.85em; margin-top: 5px;">25-30条相关</div>
+                        </div>
+                        <div class="flow-step">
+                            <div class="flow-number">3</div>
+                            <div>最近活跃</div>
+                            <div style="font-size: 0.85em; margin-top: 5px;">15-20条</div>
+                        </div>
+                        <div class="flow-step">
+                            <div class="flow-number">4</div>
+                            <div>联想记忆</div>
+                            <div style="font-size: 0.85em; margin-top: 5px;">10-15条</div>
+                        </div>
+                        <div class="flow-step">
+                            <div class="flow-number">5</div>
+                            <div>主题摘要</div>
+                            <div style="font-size: 0.85em; margin-top: 5px;">轻量概览</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">🎯</div>
+                            <div class="card-title">Layer 2: 上下文相关</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>最重要的一层！</strong></p>
+                            <p><strong>4种策略找最相关的记忆：</strong></p>
+
+                            <p><strong>1️⃣ 语义搜索</strong></p>
+                            <ul>
+                                <li>用向量相似度找相关记忆</li>
+                                <li>不需要相同关键词</li>
+                                <li>理解深层语义</li>
+                            </ul>
+
+                            <p style="margin-top: 15px;"><strong>2️⃣ 关键词匹配</strong></p>
+                            <ul>
+                                <li>提取当前话题关键词</li>
+                                <li>匹配包含关键词的记忆</li>
+                            </ul>
+
+                            <p style="margin-top: 15px;"><strong>3️⃣ 实体关联</strong></p>
+                            <ul>
+                                <li>识别人名、地点</li>
+                                <li>加载相关的所有记忆</li>
+                            </ul>
+
+                            <p style="margin-top: 15px;"><strong>4️⃣ 情感共鸣</strong></p>
+                            <ul>
+                                <li>如果用户情绪强烈</li>
+                                <li>加载相同情绪的记忆</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">📊</div>
+                            <div class="card-title">相关性评分</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>每条候选记忆的加载分数</strong></p>
+                            <p style="background: #f0f0f0; padding: 15px; border-radius: 8px; margin: 15px 0;">
+                                加载分数 = <br>
+                                语义相似度 × 0.40 +<br>
+                                关键词重叠 × 0.20 +<br>
+                                实体匹配 × 0.15 +<br>
+                                情感匹配 × 0.10 +<br>
+                                记忆权重 × 0.15
+                            </p>
+                            <div class="example-box">
+                                <strong>例子：</strong><br>
+                                用户："我妈妈最近身体不好"<br><br>
+                                候选记忆："妈妈有高血压"<br>
+                                - 语义相似：0.85<br>
+                                - 关键词（妈妈）：1.0<br>
+                                - 实体（妈妈）：1.0<br>
+                                - 情感（担心）：0.8<br>
+                                - 权重：0.90<br>
+                                <strong>→ 综合分数：0.88（极高！必加载）</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">⏰</div>
+                            <div class="card-title">Layer 3: 时间维度</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>最近活跃的记忆</strong></p>
+                            <ul>
+                                <li>7天内访问过的</li>
+                                <li>权重 ≥ 0.50</li>
+                                <li>按访问时间排序</li>
+                                <li>自动加载15-20条</li>
+                            </ul>
+                            <div class="example-box">
+                                <strong>为什么重要？</strong><br>
+                                最近聊过的话题，可能会继续聊。<br>
+                                即使这次没直接提到，加载上以防万一。
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">🔗</div>
+                            <div class="card-title">Layer 4: 联想记忆</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>从已加载的记忆出发，联想到其他记忆</strong></p>
+                            <p><strong>3种联想方式：</strong></p>
+                            <ul>
+                                <li><strong>关联ID：</strong>记忆之间互相引用</li>
+                                <li><strong>语义相似：</strong>话题相关的</li>
+                                <li><strong>共同标签：</strong>同一主题的</li>
+                            </ul>
+                            <div class="example-box">
+                                <strong>例子：</strong><br>
+                                已加载："用户在学Python"<br>
+                                ↓ 联想<br>
+                                "用户想转行做程序员"<br>
+                                "用户报了线上课程"<br>
+                                "用户说编程很有趣"
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">📚</div>
+                            <div class="card-title">Layer 5: 主题摘要</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>不加载详细记忆，只加载摘要</strong></p>
+                            <p><strong>主题分类：</strong></p>
+                            <ul>
+                                <li>工作：程序员，在XX公司</li>
+                                <li>学习：学Python，想转行</li>
+                                <li>感情：女朋友，关系稳定</li>
+                                <li>家庭：妈妈健康，经常关心</li>
+                            </ul>
+                            <div class="example-box">
+                                <strong>好处：</strong><br>
+                                ✓ 提供全局上下文<br>
+                                ✓ 只占少量 tokens<br>
+                                ✓ 需要时可以展开详情
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="color: #667eea; margin: 40px 0 20px; text-align: center;">实际加载示例</h3>
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon">💬</div>
+                        <div class="card-title">对话场景模拟</div>
+                    </div>
+                    <div class="card-content">
+                        <p><strong>用户说："我妈最近身体不太好，我很担心"</strong></p>
+
+                        <div style="margin-top: 20px;">
+                            <strong>系统加载记忆：</strong>
+
+                            <div style="background: #e8f5e9; padding: 15px; border-radius: 8px; margin: 10px 0;">
+                                <strong>Layer 1 核心（50条）：</strong><br>
+                                ✓ 姓名：李明<br>
+                                ✓ 妈妈叫王芳，62岁<br>
+                                ✓ 妈妈有高血压和糖尿病<br>
+                                ...
+                            </div>
+
+                            <div style="background: #fff3cd; padding: 15px; border-radius: 8px; margin: 10px 0;">
+                                <strong>Layer 2 上下文相关（30条）：</strong><br>
+                                ✓ 之前提到过担心妈妈（相似度0.92）<br>
+                                ✓ 妈妈需要每天吃药（关键词匹配）<br>
+                                ✓ 经常给妈妈打电话（实体匹配）<br>
+                                ✓ 之前妈妈住院过（情感共鸣）<br>
+                                ...
+                            </div>
+
+                            <div style="background: #e3f2fd; padding: 15px; border-radius: 8px; margin: 10px 0;">
+                                <strong>Layer 3 最近活跃（15条）：</strong><br>
+                                ✓ 3天前聊过家人话题<br>
+                                ✓ 昨天提到要回家<br>
+                                ...
+                            </div>
+
+                            <div style="background: #f3e5f5; padding: 15px; border-radius: 8px; margin: 10px 0;">
+                                <strong>Layer 4 联想（10条）：</strong><br>
+                                ✓ 爸爸去年去世了（家人相关）<br>
+                                ✓ 独生子女，很孝顺（关系链）<br>
+                                ...
+                            </div>
+
+                            <div style="background: #fce4ec; padding: 15px; border-radius: 8px; margin: 10px 0;">
+                                <strong>Layer 5 摘要（5个主题）：</strong><br>
+                                ✓ 家庭情况概览<br>
+                                ✓ 健康相关话题历史<br>
+                                ...
+                            </div>
+                        </div>
+
+                        <div class="highlight-box" style="margin-top: 20px;">
+                            <strong>总计加载：</strong>110条记忆，约13K tokens<br>
+                            <strong>AI 回复：</strong><br>
+                            "小明，妈妈最近是不是血压又不稳定了？你要不要陪她去医院检查一下？我记得她有高血压和糖尿病，需要特别注意。如果需要的话，提醒她按时吃药。"<br><br>
+                            <strong>→ 自然地引用了多条记忆，体现了真正的陪伴感！</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 8: 压缩策略 -->
+        <div id="compression" class="tab-content">
+            <div class="section">
+                <h2 class="section-title">记忆压缩与摘要系统</h2>
+
+                <div class="highlight-box">
+                    <strong>为什么要压缩？</strong>3000条记忆占用太多空间。但完全删除又可惜。<br>
+                    <strong>解决方案：</strong>三级压缩，保留核心信息，删除冗余细节。
+                </div>
+
+                <div class="card-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">🔗</div>
+                            <div class="card-title">Level 1: 合并相似记忆</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>无损压缩 - 不丢失信息</strong></p>
+                            <p><strong>目标：</strong>活跃记忆层</p>
+                            <p><strong>压缩比：</strong>节省 30%</p>
+
+                            <div class="example-box">
+                                <strong>示例：</strong><br><br>
+                                <strong>零散记忆：</strong><br>
+                                1. "用户喜欢喝咖啡"（2024-01-15）<br>
+                                2. "用户每天都喝咖啡"（2024-02-20）<br>
+                                3. "用户最喜欢拿铁"（2024-03-10）<br>
+                                4. "用户对咖啡很讲究"（2024-04-05）<br><br>
+
+                                <strong>↓ 合并后：</strong><br>
+                                "用户是资深咖啡爱好者，每天必喝拿铁，对品质很讲究"<br><br>
+
+                                4条记忆 → 1条记忆<br>
+                                <strong>节省 75% 空间，信息完整保留！</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">✂️</div>
+                            <div class="card-title">Level 2: 删除冗余细节</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>有损压缩 - 保留核心</strong></p>
+                            <p><strong>目标：</strong>温存记忆层</p>
+                            <p><strong>压缩比：</strong>节省 60%</p>
+
+                            <div class="example-box">
+                                <strong>示例：</strong><br><br>
+                                <strong>原始（85字）：</strong><br>
+                                "用户的妈妈叫王芳，今年62岁，退休前是中学老师。最近身体不太好，有高血压和糖尿病，需要每天吃药。用户很担心妈妈的健康，经常给妈妈打电话关心她的身体状况。"<br><br>
+
+                                <strong>↓ 压缩后（35字）：</strong><br>
+                                "妈妈王芳，62岁，退休教师。有高血压和糖尿病。用户很关心妈妈健康。"<br><br>
+
+                                <strong>保留：</strong>姓名、年龄、职业、健康问题、关系<br>
+                                <strong>删除：</strong>"退休前"、"中学"、"每天吃药"、"打电话"等细节<br>
+                                <strong>信息保留度：90%+</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">📋</div>
+                            <div class="card-title">Level 3: 生成摘要</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>极限压缩 - 摘要保存</strong></p>
+                            <p><strong>目标：</strong>冷存储层</p>
+                            <p><strong>压缩比：</strong>节省 90%</p>
+
+                            <div class="example-box">
+                                <strong>示例：时间段摘要</strong><br><br>
+                                <strong>2024年1-3月（52条记忆）：</strong><br><br>
+
+                                <strong>摘要：</strong><br>
+                                "这段时间用户主要在学习Python，报了线上课程，每周投入10+小时。2月决定从当前工作转行做程序员。期间保持健身但3月因工作忙放弃。和女朋友关系稳定。妈妈健康是持续关注点。"<br><br>
+
+                                <strong>关键事件：</strong><br>
+                                • 1月5日：开始学Python<br>
+                                • 2月15日：决定转行<br>
+                                • 3月20日：放弃健身<br><br>
+
+                                52条详细记忆（7800 tokens）<br>
+                                → 1条摘要 + 关键事件（450 tokens）<br>
+                                <strong>节省 94% 空间！</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">📊</div>
+                            <div class="card-title">主题聚类摘要</div>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>按主题组织记忆</strong></p>
+
+                            <div class="example-box">
+                                <strong>主题：工作（45条记忆）</strong><br><br>
+
+                                <strong>摘要：</strong><br>
+                                "程序员，在XX公司工作3年。最近在做电商项目，压力较大。对当前工作不满，想转行。正在学习Python准备转型。"<br><br>
+
+                                <strong>主题：学习（32条记忆）</strong><br><br>
+
+                                <strong>摘要：</strong><br>
+                                "在学Python，报了课程，每周学习10+小时。目标是转行做程序员。已完成基础课程。"<br><br>
+
+                                <strong>主题：感情（28条记忆）</strong><br><br>
+
+                                <strong>摘要：</strong><br>
+                                "和女朋友在一起2年，关系稳定。偶有小矛盾但很快和好。"<br><br>
+
+                                105条记忆 → 3条摘要<br>
+                                <strong>节省 90%+ 空间</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="color: #667eea; margin: 40px 0 20px; text-align: center;">动态展开机制</h3>
+                <div class="card">
+                    <div class="card-content">
+                        <p><strong>压缩不是删除！需要时可以展开查看详情</strong></p>
+
+                        <div class="example-box">
+                            <strong>场景：</strong><br><br>
+
+                            <strong>初始状态：</strong><br>
+                            只加载摘要："1-3月主要在学Python"（450 tokens）<br><br>
+
+                            <strong>用户突然说：</strong><br>
+                            "还记得我们之前聊Python的时候..."<br><br>
+
+                            <strong>系统反应：</strong><br>
+                            ✓ 识别到需要详细信息<br>
+                            ✓ 从冷存储展开这段时间的Python相关记忆<br>
+                            ✓ 临时加载15条详细记忆<br>
+                            ✓ 回复："记得！你当时特别兴奋，每天学到很晚..."<br><br>
+
+                            <strong>→ 先摘要（省空间），需要时展开（有细节）</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="color: #667eea; margin: 40px 0 20px; text-align: center;">压缩效果总览</h3>
+                <div class="stat-grid">
+                    <div class="stat-card">
+                        <div class="stat-number">30%</div>
+                        <div class="stat-label">Level 1 合并节省</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">60%</div>
+                        <div class="stat-label">Level 2 细节压缩</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">90%</div>
+                        <div class="stat-label">Level 3 摘要压缩</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">96%</div>
+                        <div class="stat-label">综合节省空间</div>
+                    </div>
+                </div>
+
+                <div class="info-banner">
+                    <h3>最终效果</h3>
+                    <p>10000轮对话 → 3000条记忆 → 经过压缩和分层管理</p>
+                    <p>每次对话只加载 80-100 条最相关的记忆，约 10-15K tokens</p>
+                    <p>✅ 高效 | ✅ 准确 | ✅ 可扩展</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 页脚 -->
+        <div style="text-align: center; margin-top: 50px; padding: 30px; border-top: 2px solid #e9ecef; color: #666;">
+            <p style="font-size: 1.2em; margin-bottom: 10px;">🎯 让 AI 像人一样拥有记忆</p>
+            <p>不是冷冰冰的数据库，而是温暖的长期伙伴</p>
+            <p style="margin-top: 15px; font-size: 0.9em;">基于 MCP (Model Context Protocol) 技术实现</p>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tabName) {
+            // 隐藏所有内容
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // 移除所有导航高亮
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // 显示选中的内容
+            document.getElementById(tabName).classList.add('active');
+
+            // 高亮选中的导航
+            event.target.classList.add('active');
+
+            // 滚动到顶部
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 添加卡片悬停效果
+        document.querySelectorAll('.card, .stat-card').forEach(card => {
+            card.addEventListener('mouseenter', function() {
+                this.style.transform = 'translateY(-5px) scale(1.02)';
+            });
+            card.addEventListener('mouseleave', function() {
+                this.style.transform = 'translateY(0) scale(1)';
+            });
+        });
+    </script>
+</body>
+</html>
